@@ -1,0 +1,71 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["prismaSchemaFolder"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  RESPONDER
+  VIEWER
+}
+
+enum ServiceTier {
+  TIER_1
+  TIER_2
+  TIER_3
+}
+
+enum ComponentStatus {
+  OPERATIONAL
+  DEGRADED
+  PARTIAL_OUTAGE
+  MAJOR_OUTAGE
+}
+
+enum Severity {
+  SEV1
+  SEV2
+  SEV3
+  SEV4
+}
+
+model User {
+  id              String                   @id @default(cuid())
+  email           String                   @unique
+  name            String
+  passwordHash    String
+  role            UserRole                 @default(RESPONDER)
+  title           String                   @default("Site Reliability Engineer")
+  avatarColor     String                   @default("#3b82f6")
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  commanded       Incident[]               @relation("IncidentCommander")
+  roleAssignments IncidentRoleAssignment[]
+  timelineEntries TimelineEntry[]
+  shifts          OnCallShift[]
+  postmortems     Postmortem[]
+  actionItems     ActionItem[]
+  runbookExecs    RunbookExecution[]
+  statusUpdates   StatusUpdate[]
+}
+
+model Service {
+  id            String          @id @default(cuid())
+  slug          String          @unique
+  name          String
+  tier          ServiceTier     @default(TIER_1)
+  ownerTeam     String
+  status        ComponentStatus @default(OPERATIONAL)
+  description   String          @default("")
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  alerts        Alert[]
+  incidents     Incident[]
+  runbooks      Runbook[]
+  statusUpdates StatusUpdate[]
+}

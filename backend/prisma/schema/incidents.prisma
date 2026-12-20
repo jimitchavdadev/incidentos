@@ -1,0 +1,118 @@
+enum AlertStatus {
+  FIRING
+  ACKNOWLEDGED
+  RESOLVED
+  SUPPRESSED
+}
+
+enum AlertSource {
+  PROMETHEUS
+  DATADOG
+  PAGERDUTY
+  CUSTOM
+}
+
+enum IncidentStatus {
+  DETECTED
+  TRIAGED
+  MITIGATING
+  RESOLVED
+  POSTMORTEM
+}
+
+enum IncidentRole {
+  COMMANDER
+  COMMS_LEAD
+  OPS_LEAD
+  SCRIBE
+}
+
+enum TimelineKind {
+  NOTE
+  STATUS_CHANGE
+  ROLE_CHANGE
+  ALERT_LINKED
+  RUNBOOK_STEP
+  ESCALATION
+  PUBLIC_UPDATE
+}
+
+model Alert {
+  id             String      @id @default(cuid())
+  fingerprint    String
+  source         AlertSource @default(CUSTOM)
+  title          String
+  description    String      @default("")
+  severity       Severity    @default(SEV2)
+  status         AlertStatus @default(FIRING)
+  labels         Json        @default("{}")
+  payload        Json        @default("{}")
+  firedAt        DateTime    @default(now())
+  acknowledgedAt DateTime?
+  resolvedAt     DateTime?
+  serviceId      String
+  service        Service     @relation(fields: [serviceId], references: [id])
+  incidentId     String?
+  incident       Incident?   @relation(fields: [incidentId], references: [id])
+
+  @@index([fingerprint, status])
+  @@index([serviceId, firedAt])
+}
+
+model Incident {
+  id                 String                   @id @default(cuid())
+  key                String                   @unique
+  title              String
+  summary            String                   @default("")
+  severity           Severity                 @default(SEV2)
+  status             IncidentStatus           @default(DETECTED)
+  impactScope        String                   @default("")
+  commanderId        String?
+  commander          User?                    @relation("IncidentCommander", fields: [commanderId], references: [id])
+  serviceId          String
+  service            Service                  @relation(fields: [serviceId], references: [id])
+  detectedAt         DateTime                 @default(now())
+  acknowledgedAt     DateTime?
+  mitigatedAt        DateTime?
+  resolvedAt         DateTime?
+  slaAckDeadline     DateTime?
+  slaResolveDeadline DateTime?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  alerts             Alert[]
+  roles              IncidentRoleAssignment[]
+  timeline           TimelineEntry[]
+  runbookExecs       RunbookExecution[]
+  postmortem         Postmortem?
+  statusUpdates      StatusUpdate[]
+
+  @@index([status, severity])
+  @@index([serviceId])
+}
+
+model IncidentRoleAssignment {
+  id         String       @id @default(cuid())
+  incidentId String
+  incident   Incident     @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User         @relation(fields: [userId], references: [id])
+  role       IncidentRole
+  assignedAt DateTime     @default(now())
+
+  @@unique([incidentId, role])
+}
+
+model TimelineEntry {
+  id         String       @id @default(cuid())
+  incidentId String
+  incident   Incident     @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  authorId   String?
+  author     User?        @relation(fields: [authorId], references: [id])
+  kind       TimelineKind @default(NOTE)
+  message    String
+  metadata   Json         @default("{}")
+  pinned     Boolean      @default(false)
+  createdAt  DateTime     @default(now())
+
+  @@index([incidentId, createdAt])
+}
