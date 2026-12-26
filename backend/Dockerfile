@@ -16,5 +16,7 @@ RUN npm ci --omit=dev
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/dist ./dist
+RUN chown -R node:node /app
+USER node
 EXPOSE 4100
 CMD ["sh", "-c", "npx prisma db push && node dist/src/main"]
