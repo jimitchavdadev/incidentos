@@ -12,7 +12,10 @@ export class RedisService implements OnModuleDestroy {
     this.client = new Redis({
       host,
       port,
-      maxRetriesPerRequest: null,
+      connectTimeout: 800,
+      maxRetriesPerRequest: 1,
+      enableOfflineQueue: false,
+      retryStrategy: () => null,
       lazyConnect: true,
     });
     this.client.on('error', (err) => {
@@ -21,10 +24,13 @@ export class RedisService implements OnModuleDestroy {
   }
 
   async ping(): Promise<string> {
+    if (this.client.status === 'wait') {
+      await this.client.connect();
+    }
     return this.client.ping();
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.client.quit().catch(() => undefined);
+    this.client.disconnect(false);
   }
 }
