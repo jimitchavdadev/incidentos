@@ -18,7 +18,7 @@ export default defineConfig({
         launchOptions: {
           executablePath:
             process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ||
-            '/home/zoro/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell',
+            process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
         },
       },
     },
